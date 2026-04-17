@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>QR Preview</title>
+    <style>
+      body { font-family: system-ui, Arial, sans-serif; margin: 24px; }
+      textarea { width: 100%; height: 160px; }
+      img { max-width: 600px; max-height: 600px; display: block; margin-top: 16px; }
+      .row { display: flex; gap: 12px; margin: 8px 0; align-items: center; }
+      .hint { color: #666; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <h2>QR Code Preview</h2>
+
+    <div class="hint">Paste either the <b>Base64</b> string (your <code>qr_code.data</code>) <i>or</i> the whole JSON response here:</div>
+    <textarea id="input"></textarea>
+
+    <div class="row">
+      <button id="btnBase64">Render from Base64</button>
+      <button id="btnJson">Render from JSON</button>
+      <button id="btnDownload" disabled>Download PNG</button>
+    </div>
+
+    <img id="preview" alt="QR preview will appear here" />
+
+    <script>
+      const input = document.getElementById('input');
+      const img = document.getElementById('preview');
+      const btnB64 = document.getElementById('btnBase64');
+      const btnJson = document.getElementById('btnJson');
+      const btnDownload = document.getElementById('btnDownload');
+
+      let currentDataUri = null;
+
+      function renderFromBase64(b64) {
+        if (!b64 || b64.trim() === '') return;
+        currentDataUri = `data:image/png;base64,${b64.trim()}`;
+        img.src = currentDataUri;
+        btnDownload.disabled = false;
+      }
+
+      btnB64.onclick = () => renderFromBase64(input.value);
+
+      btnJson.onclick = () => {
+        try {
+          const obj = JSON.parse(input.value);
+          // Your API returns { osm_id, qr_code: { data: "<base64>", ... } }
+          // If you ever rename to "qr", this also supports qr.data.
+          const b64 =
+            obj?.qr_code?.data ??
+            obj?.qr?.data ??
+            (Array.isArray(obj) ? obj[0]?.qr_code?.data : null);
+          if (!b64) return alert('Could not find base64 at qr_code.data or qr.data');
+          renderFromBase64(b64);
+        } catch (e) {
+          alert('Invalid JSON. Paste either the base64 string or the full JSON response.');
+        }
+      };
+
+      btnDownload.onclick = () => {
+        if (!currentDataUri) return;
+        const a = document.createElement('a');
+        a.href = currentDataUri;
+        a.download = 'qr.png';
+        a.click();
+      };
+    </script>
+  </body>
+</html>
